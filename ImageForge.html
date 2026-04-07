@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ImageForge Studio | Firebase Auth & Image Toolkit</title>
+    <!-- Google Fonts & Simple CSS Reset -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome 6 (free icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // Import Firebase modules (will be used after DOM ready, but we import here to make them available globally)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js";
+        
+        // Firebase configuration (your provided keys)
+        const firebaseConfig = {
+            apiKey: "AIzaSyC6Z682evttpBnvqfXJoyTShNSlaYlb2OY",
+            authDomain: "imageforge-cee73.firebaseapp.com",
+            projectId: "imageforge-cee73",
+            storageBucket: "imageforge-cee73.firebasestorage.app",
+            messagingSenderId: "377897674831",
+            appId: "1:377897674831:web:bf1ef445f5981fbde7623a",
+            measurementId: "G-G069YN1MJ8"
+        };
+        
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const analytics = getAnalytics(app);
+        
+        // Expose auth methods to global window for easy access from inline non-module scripts
+        window.firebaseAuth = auth;
+        window.firebaseSignUp = (email, password) => createUserWithEmailAndPassword(auth, email, password);
+        window.firebaseSignIn = (email, password) => signInWithEmailAndPassword(auth, email, password);
+        window.firebaseSignOut = () => signOut(auth);
+        window.onAuthStateChanged = onAuthStateChanged;
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fc 0%, #e9eef5 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1rem;
+        }
+
+        .app-container {
+            max-width: 1300px;
+            width: 100%;
+            background: white;
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.25);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .top-bar {
+            background: #1e293b;
+            padding: 1rem 2rem;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .logo h2 {
+            font-weight: 700;
+            font-size: 1.6rem;
+            letter-spacing: -0.3px;
+        }
+        .logo span {
+            background: #3b82f6;
+            padding: 0.2rem 0.6rem;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            margin-left: 8px;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: #0f172a;
+            padding: 0.5rem 1.2rem;
+            border-radius: 60px;
+        }
+        .user-info span {
+            font-weight: 500;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .logout-btn {
+            background: #ef4444;
+            border: none;
+            padding: 0.4rem 1rem;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .logout-btn:hover {
+            background: #dc2626;
+            transform: scale(0.96);
+        }
+
+        .auth-section {
+            padding: 2rem 2rem 2rem 2rem;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .toggle-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.8rem;
+            justify-content: center;
+        }
+        .toggle-btn {
+            background: #f1f5f9;
+            border: none;
+            padding: 0.7rem 1.8rem;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 1rem;
+        }
+        .toggle-btn.active {
+            background: #3b82f6;
+            color: white;
+            box-shadow: 0 5px 12px rgba(59,130,246,0.3);
+        }
+        .auth-form {
+            max-width: 450px;
+            margin: 0 auto;
+            background: #f8fafc;
+            padding: 1.8rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .auth-form h3 {
+            margin-bottom: 1.2rem;
+            font-weight: 700;
+        }
+        .auth-form input {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            margin-bottom: 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 1rem;
+            font-size: 0.95rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        .auth-form input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+        }
+        .auth-form button {
+            background: #3b82f6;
+            width: 100%;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 2rem;
+            color: white;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            transition: 0.2s;
+        }
+        .auth-form button:hover {
+            background: #2563eb;
+        }
+        .message {
+            text-align: center;
+            margin-top: 0.8rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .error-msg {
+            color: #e11d48;
+        }
+        .success-msg {
+            color: #10b981;
+        }
+        .tools-section {
+            padding: 2rem;
+            background: #ffffff;
+            display: none;
+        }
+        .tools-section.active {
+            display: block;
+        }
+        .tools-header {
+            margin-bottom: 1.5rem;
+        }
+        .tools-header h2 {
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .grid-tools {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.8rem;
+            margin-bottom: 2rem;
+        }
+        .tool-card {
+            background: #fefefe;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            border: 1px solid #eef2ff;
+            transition: 0.2s;
+        }
+        .tool-card:hover {
+            transform: translateY(-4px);
+            border-color: #cbdffc;
+        }
+        .tool-icon {
+            font-size: 2rem;
+            color: #3b82f6;
+            margin-bottom: 0.8rem;
+        }
+        .tool-card h3 {
+            font-size: 1.4rem;
+            margin-bottom: 0.6rem;
+        }
+        .tool-card p {
+            color: #475569;
+            font-size: 0.9rem;
+            margin-bottom: 1.2rem;
+        }
+        .file-input {
+            margin: 0.8rem 0;
+            font-size: 0.85rem;
+        }
+        .action-btn {
+            background: #1e293b;
+            border: none;
+            padding: 0.6rem 1rem;
+            border-radius: 2rem;
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            width: 100%;
+            transition: 0.2s;
+        }
+        .action-btn:hover {
+            background: #0f172a;
+        }
+        .download-link {
+            display: inline-block;
+            margin-top: 0.8rem;
+            background: #10b981;
+            color: white;
+            padding: 0.4rem 0.9rem;
+            border-radius: 2rem;
+            text-decoration: none;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .preview-area {
+            margin-top: 1rem;
+            max-width: 100%;
+            background: #f1f5f9;
+            border-radius: 1rem;
+            padding: 0.6rem;
+            text-align: center;
+            font-size: 0.75rem;
+        }
+        .preview-img {
+            max-width: 100%;
+            max-height: 120px;
+            border-radius: 8px;
+            margin-top: 6px;
+        }
+        footer {
+            background: #f1f5f9;
+            text-align: center;
+            padding: 1rem;
+            font-size: 0.75rem;
+            color: #475569;
+        }
+        @media (max-width: 700px) {
+            .top-bar { flex-direction: column; text-align: center; }
+            .auth-section { padding: 1.5rem; }
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.6s linear infinite;
+            margin-right: 6px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="appRoot">
+    <div class="top-bar">
+        <div class="logo">
+            <h2>🖼️ ImageForge <span>FIREBASE</span></h2>
+        </div>
+        <div class="user-info" id="userInfoArea">
+            <i class="fas fa-user-circle"></i>
+            <span id="greetingUser">Guest</span>
+            <button class="logout-btn" id="logoutBtn" style="display: none;">Logout</button>
+        </div>
+    </div>
+
+    <!-- Authentication Panel -->
+    <div id="authPanel" class="auth-section">
+        <div class="toggle-buttons">
+            <button class="toggle-btn active" id="loginTabBtn">🔐 Login</button>
+            <button class="toggle-btn" id="signupTabBtn">📝 Sign Up</button>
+        </div>
+        <!-- Login Form -->
+        <div id="loginFormDiv" class="auth-form">
+            <h3><i class="fas fa-sign-in-alt"></i> Welcome back</h3>
+            <input type="email" id="loginEmail" placeholder="Email ID" autocomplete="off">
+            <input type="password" id="loginPassword" placeholder="Password">
+            <button id="doLoginBtn">Login →</button>
+            <div id="loginMessage" class="message"></div>
+        </div>
+        <!-- Signup Form -->
+        <div id="signupFormDiv" class="auth-form" style="display: none;">
+            <h3><i class="fas fa-user-plus"></i> Create account</h3>
+            <input type="email" id="signupEmail" placeholder="Email ID">
+            <input type="password" id="signupPassword" placeholder="Create password (min 6 chars)">
+            <button id="doSignupBtn">Sign Up →</button>
+            <div id="signupMessage" class="message"></div>
+        </div>
+    </div>
+
+    <!-- Main Tools Section (visible only after login) -->
+    <div id="toolsSection" class="tools-section">
+        <div class="tools-header">
+            <h2><i class="fas fa-magic"></i> Image Workshop</h2>
+            <p>Compress, convert format, rotate, resize — all client-side magic 🔥 Real Firebase Authentication</p>
+        </div>
+        <div class="grid-tools">
+            <!-- Tool 1: Compression -->
+            <div class="tool-card">
+                <div class="tool-icon"><i class="fas fa-compress-alt"></i></div>
+                <h3>Compress Image</h3>
+                <p>Reduce file size with quality slider</p>
+                <input type="file" accept="image/jpeg,image/png,image/webp" id="compressInput" class="file-input">
+                <label>Quality: <span id="qualityVal">70</span>%</label>
+                <input type="range" id="compressQuality" min="10" max="95" value="70" style="width:100%; margin:8px 0">
+                <button class="action-btn" id="compressBtn"><i class="fas fa-crop"></i> Compress Now</button>
+                <div id="compressPreview" class="preview-area"></div>
+            </div>
+
+            <!-- Tool 2: Format Converter -->
+            <div class="tool-card">
+                <div class="tool-icon"><i class="fas fa-exchange-alt"></i></div>
+                <h3>Change Format</h3>
+                <p>Convert to PNG, JPEG, WebP</p>
+                <input type="file" accept="image/*" id="formatInput" class="file-input">
+                <select id="targetFormat" style="width:100%; padding: 0.5rem; border-radius: 2rem; margin: 8px 0;">
+                    <option value="image/png">PNG</option>
+                    <option value="image/jpeg">JPEG</option>
+                    <option value="image/webp">WebP</option>
+                </select>
+                <button class="action-btn" id="convertFormatBtn"><i class="fas fa-sync-alt"></i> Convert</button>
+                <div id="formatPreview" class="preview-area"></div>
+            </div>
+
+            <!-- Tool 3: Rotate & Flip -->
+            <div class="tool-card">
+                <div class="tool-icon"><i class="fas fa-undo-alt"></i></div>
+                <h3>Rotate / Flip</h3>
+                <p>Rotate 90°, flip horizontal/vertical</p>
+                <input type="file" accept="image/*" id="rotateInput" class="file-input">
+                <div style="display:flex; gap:8px; margin:8px 0;">
+                    <button id="rotateLeftBtn" style="flex:1;" class="action-btn">↺ 90°</button>
+                    <button id="rotateRightBtn" style="flex:1;" class="action-btn">↻ 90°</button>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button id="flipHorBtn" style="flex:1;" class="action-btn">⬌ Flip H</button>
+                    <button id="flipVerBtn" style="flex:1;" class="action-btn">⬍ Flip V</button>
+                </div>
+                <div id="rotatePreview" class="preview-area"></div>
+            </div>
+
+            <!-- Tool 4: Resize -->
+            <div class="tool-card">
+                <div class="tool-icon"><i class="fas fa-expand-alt"></i></div>
+                <h3>Resize Image</h3>
+                <p>Set custom width & height (maintains aspect ratio)</p>
+                <input type="file" accept="image/*" id="resizeInput" class="file-input">
+                <div style="display:flex; gap:0.5rem; margin:8px 0;">
+                    <input type="number" id="resizeWidth" placeholder="Width (px)" style="width:50%; padding:8px; border-radius:12px; border:1px solid #ccc;">
+                    <input type="number" id="resizeHeight" placeholder="Height (px)" style="width:50%; padding:8px; border-radius:12px; border:1px solid #ccc;">
+                </div>
+                <button class="action-btn" id="resizeBtn"><i class="fas fa-arrows-alt"></i> Apply Resize</button>
+                <div id="resizePreview" class="preview-area"></div>
+            </div>
+        </div>
+        <footer>
+            <i class="fas fa-fire"></i> Powered by Firebase Auth | All image operations are client-side & private.
+        </footer>
+    </div>
+</div>
+
+<script type="text/javascript">
+    // Wait for Firebase to be ready (the module script exposes globals)
+    window.addEventListener('DOMContentLoaded', async () => {
+        // Helper to wait for firebase auth object
+        const waitForFirebase = () => {
+            return new Promise((resolve) => {
+                if (window.firebaseAuth) resolve(window.firebaseAuth);
+                else setTimeout(() => resolve(waitForFirebase()), 50);
+            });
+        };
+        
+        const auth = await waitForFirebase();
+        const signUpFn = window.firebaseSignUp;
+        const signInFn = window.firebaseSignIn;
+        const signOutFn = window.firebaseSignOut;
+        const onAuthChanged = window.onAuthStateChanged;
+
+        // DOM elements
+        const authPanel = document.getElementById('authPanel');
+        const toolsSection = document.getElementById('toolsSection');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const greetingSpan = document.getElementById('greetingUser');
+        const loginBtn = document.getElementById('doLoginBtn');
+        const signupBtn = document.getElementById('doSignupBtn');
+        const loginEmail = document.getElementById('loginEmail');
+        const loginPassword = document.getElementById('loginPassword');
+        const signupEmail = document.getElementById('signupEmail');
+        const signupPassword = document.getElementById('signupPassword');
+        const loginMsg = document.getElementById('loginMessage');
+        const signupMsg = document.getElementById('signupMessage');
+        const loginTab = document.getElementById('loginTabBtn');
+        const signupTab = document.getElementById('signupTabBtn');
+        const loginDiv = document.getElementById('loginFormDiv');
+        const signupDiv = document.getElementById('signupFormDiv');
+
+        let currentUserEmail = null;
+
+        // UI update based on auth state
+        function updateUIForUser(user) {
+            if (user) {
+                currentUserEmail = user.email;
+                authPanel.style.display = 'none';
+                toolsSection.classList.add('active');
+                logoutBtn.style.display = 'inline-block';
+                greetingSpan.innerText = user.email.split('@')[0] || user.email;
+                // clear any messages
+                loginMsg.innerHTML = '';
+                signupMsg.innerHTML = '';
+            } else {
+                currentUserEmail = null;
+                authPanel.style.display = 'block';
+                toolsSection.classList.remove('active');
+                logoutBtn.style.display = 'none';
+                greetingSpan.innerText = 'Guest';
+                // reset forms
+                loginEmail.value = '';
+                loginPassword.value = '';
+                signupEmail.value = '';
+                signupPassword.value = '';
+                loginMsg.innerHTML = '';
+                signupMsg.innerHTML = '';
+            }
+        }
+
+        // Listen to Firebase Auth state
+        onAuthChanged(auth, (user) => {
+            updateUIForUser(user);
+        });
+
+        // Toggle between login/signup forms
+        function setAuthTab(active) {
+            if (active === 'login') {
+                loginTab.classList.add('active');
+                signupTab.classList.remove('active');
+                loginDiv.style.display = 'block';
+                signupDiv.style.display = 'none';
+            } else {
+                signupTab.classList.add('active');
+                loginTab.classList.remove('active');
+                loginDiv.style.display = 'none';
+                signupDiv.style.display = 'block';
+            }
+        }
+        loginTab.addEventListener('click', () => setAuthTab('login'));
+        signupTab.addEventListener('click', () => setAuthTab('signup'));
+
+        // Helper to set loading state on buttons
+        function setButtonLoading(button, isLoading, originalText) {
+            if (isLoading) {
+                button.disabled = true;
+                button.innerHTML = `<span class="loading-spinner"></span> ${originalText || 'Processing...'}`;
+            } else {
+                button.disabled = false;
+                button.innerHTML = originalText || button.getAttribute('data-orig') || 'Submit';
+            }
+        }
+
+        // LOGIN with Firebase
+        loginBtn.addEventListener('click', async () => {
+            const email = loginEmail.value.trim();
+            const password = loginPassword.value;
+            if (!email || !password) {
+                loginMsg.innerHTML = '<span class="error-msg">❌ Email and password required</span>';
+                return;
+            }
+            const originalText = loginBtn.innerHTML;
+            loginBtn.setAttribute('data-orig', originalText);
+            setButtonLoading(loginBtn, true, 'Logging in...');
+            loginMsg.innerHTML = '';
+            try {
+                await signInFn(email, password);
+                loginMsg.innerHTML = '<span class="success-msg">✅ Login successful! Welcome.</span>';
+                // UI will update via onAuthStateChanged
+            } catch (error) {
+                let errorMsg = 'Login failed. ';
+                if (error.code === 'auth/user-not-found') errorMsg += 'User not found.';
+                else if (error.code === 'auth/wrong-password') errorMsg += 'Wrong password.';
+                else if (error.code === 'auth/invalid-email') errorMsg += 'Invalid email format.';
+                else errorMsg += error.message;
+                loginMsg.innerHTML = `<span class="error-msg">❌ ${errorMsg}</span>`;
+            } finally {
+                setButtonLoading(loginBtn, false, originalText);
+            }
+        });
+
+        // SIGNUP with Firebase
+        signupBtn.addEventListener('click', async () => {
+            const email = signupEmail.value.trim();
+            const password = signupPassword.value;
+            if (!email || !password) {
+                signupMsg.innerHTML = '<span class="error-msg">❌ All fields required</span>';
+                return;
+            }
+            if (password.length < 6) {
+                signupMsg.innerHTML = '<span class="error-msg">⚠️ Password must be at least 6 characters</span>';
+                return;
+            }
+            const originalText = signupBtn.innerHTML;
+            signupBtn.setAttribute('data-orig', originalText);
+            setButtonLoading(signupBtn, true, 'Creating account...');
+            signupMsg.innerHTML = '';
+            try {
+                await signUpFn(email, password);
+                signupMsg.innerHTML = '<span class="success-msg">🎉 Account created! You are now logged in.</span>';
+                // clear signup fields
+                signupEmail.value = '';
+                signupPassword.value = '';
+                // auto redirect after auth state changes
+            } catch (error) {
+                let errorMsg = 'Signup failed. ';
+                if (error.code === 'auth/email-already-in-use') errorMsg += 'Email already registered.';
+                else if (error.code === 'auth/invalid-email') errorMsg += 'Invalid email.';
+                else if (error.code === 'auth/weak-password') errorMsg += 'Weak password.';
+                else errorMsg += error.message;
+                signupMsg.innerHTML = `<span class="error-msg">❌ ${errorMsg}</span>`;
+            } finally {
+                setButtonLoading(signupBtn, false, originalText);
+            }
+        });
+
+        // LOGOUT
+        logoutBtn.addEventListener('click', async () => {
+            try {
+                await signOutFn();
+                // UI will update automatically
+            } catch (err) {
+                console.error('Logout error', err);
+            }
+        });
+
+        // --------------------------------------------------------------
+        // IMAGE EDITING UTILITIES (identical functionality, no changes needed)
+        // --------------------------------------------------------------
+        function loadImageFromFile(file) {
+            return new Promise((resolve, reject) => {
+                if (!file) reject('No file');
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function showPreview(containerId, canvasOrDataUrl, label = 'Preview') {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            let imgHtml = '';
+            if (typeof canvasOrDataUrl === 'string') {
+                imgHtml = `<img src="${canvasOrDataUrl}" class="preview-img" alt="preview">`;
+            } else if (canvasOrDataUrl instanceof HTMLCanvasElement) {
+                imgHtml = `<img src="${canvasOrDataUrl.toDataURL()}" class="preview-img" alt="preview">`;
+            } else {
+                imgHtml = '<span>No preview</span>';
+            }
+            container.innerHTML = `<div><strong>${label}</strong><br>${imgHtml}</div>`;
+        }
+
+        // Compression
+        document.getElementById('compressBtn').addEventListener('click', async () => {
+            const fileInput = document.getElementById('compressInput');
+            const quality = parseInt(document.getElementById('compressQuality').value);
+            document.getElementById('qualityVal').innerText = quality;
+            if (!fileInput.files.length) { alert('Select an image first'); return; }
+            const file = fileInput.files[0];
+            try {
+                const img = await loadImageFromFile(file);
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                let mime = file.type;
+                if (mime === 'image/png') mime = 'image/jpeg';
+                const compressedDataUrl = canvas.toDataURL(mime, quality / 100);
+                showPreview('compressPreview', compressedDataUrl, `Compressed (${quality}%)`);
+                const downloadLink = document.createElement('a');
+                downloadLink.href = compressedDataUrl;
+                downloadLink.download = `compressed_${Date.now()}.${mime === 'image/jpeg' ? 'jpg' : 'webp'}`;
+                downloadLink.textContent = '⬇️ Download compressed';
+                downloadLink.className = 'download-link';
+                const existingLink = document.querySelector('#compressPreview .download-link');
+                if(existingLink) existingLink.remove();
+                document.getElementById('compressPreview').appendChild(downloadLink);
+            } catch(e) { alert('Compress error'); }
+        });
+
+        // Format conversion
+        document.getElementById('convertFormatBtn').addEventListener('click', async () => {
+            const fileInput = document.getElementById('formatInput');
+            const targetMime = document.getElementById('targetFormat').value;
+            if (!fileInput.files.length) { alert('Select image'); return; }
+            const file = fileInput.files[0];
+            try {
+                const img = await loadImageFromFile(file);
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                let ext = 'png';
+                if (targetMime === 'image/jpeg') ext = 'jpg';
+                else if (targetMime === 'image/webp') ext = 'webp';
+                const converted = canvas.toDataURL(targetMime);
+                showPreview('formatPreview', converted, `Converted to ${ext.toUpperCase()}`);
+                const link = document.createElement('a');
+                link.href = converted;
+                link.download = `converted_${Date.now()}.${ext}`;
+                link.textContent = '⬇️ Download converted';
+                link.className = 'download-link';
+                const prevLink = document.querySelector('#formatPreview .download-link');
+                if(prevLink) prevLink.remove();
+                document.getElementById('formatPreview').appendChild(link);
+            } catch(e) { alert('Conversion error'); }
+        });
+
+        // Rotate/Flip state
+        let currentRotateImage = null;
+        function applyTransform(transformFn) {
+            if (!currentRotateImage) {
+                alert('Please select an image first using the file picker in Rotate/Flip card');
+                return;
+            }
+            const canvas = document.createElement('canvas');
+            let w = currentRotateImage.width, h = currentRotateImage.height;
+            let ctx = canvas.getContext('2d');
+            canvas.width = w; canvas.height = h;
+            ctx.drawImage(currentRotateImage, 0, 0);
+            if (transformFn === 'rotate90') {
+                canvas.width = h; canvas.height = w;
+                ctx.translate(h,0);
+                ctx.rotate(Math.PI/2);
+                ctx.drawImage(currentRotateImage,0,0);
+            } else if (transformFn === 'rotateNeg90') {
+                canvas.width = h; canvas.height = w;
+                ctx.translate(0,w);
+                ctx.rotate(-Math.PI/2);
+                ctx.drawImage(currentRotateImage,0,0);
+            } else if (transformFn === 'flipH') {
+                ctx.scale(-1,1);
+                ctx.drawImage(currentRotateImage, -w, 0);
+            } else if (transformFn === 'flipV') {
+                ctx.scale(1,-1);
+                ctx.drawImage(currentRotateImage, 0, -h);
+            }
+            showPreview('rotatePreview', canvas, 'Edited');
+            const link = document.createElement('a');
+            link.href = canvas.toDataURL();
+            link.download = `edited_${Date.now()}.png`;
+            link.textContent = '⬇️ Download Result';
+            link.className = 'download-link';
+            const old = document.querySelector('#rotatePreview .download-link');
+            if(old) old.remove();
+            document.getElementById('rotatePreview').appendChild(link);
+        }
+        document.getElementById('rotateInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+            try {
+                currentRotateImage = await loadImageFromFile(file);
+                showPreview('rotatePreview', currentRotateImage.src, 'Original');
+            } catch(err) { alert('load error'); }
+        });
+        document.getElementById('rotateLeftBtn').addEventListener('click', () => applyTransform('rotateNeg90'));
+        document.getElementById('rotateRightBtn').addEventListener('click', () => applyTransform('rotate90'));
+        document.getElementById('flipHorBtn').addEventListener('click', () => applyTransform('flipH'));
+        document.getElementById('flipVerBtn').addEventListener('click', () => applyTransform('flipV'));
+
+        // Resize
+        document.getElementById('resizeBtn').addEventListener('click', async () => {
+            const fileInput = document.getElementById('resizeInput');
+            let widthVal = parseInt(document.getElementById('resizeWidth').value);
+            let heightVal = parseInt(document.getElementById('resizeHeight').value);
+            if (!fileInput.files.length) { alert('Select image'); return; }
+            if (isNaN(widthVal) && isNaN(heightVal)) { alert('Provide at least width or height'); return; }
+            const file = fileInput.files[0];
+            try {
+                const img = await loadImageFromFile(file);
+                let newWidth = img.width, newHeight = img.height;
+                if (!isNaN(widthVal) && widthVal > 0) newWidth = widthVal;
+                if (!isNaN(heightVal) && heightVal > 0) newHeight = heightVal;
+                else if (!isNaN(widthVal) && isNaN(heightVal)) newHeight = (img.height / img.width) * newWidth;
+                else if (isNaN(widthVal) && !isNaN(heightVal)) newWidth = (img.width / img.height) * newHeight;
+                const canvas = document.createElement('canvas');
+                canvas.width = newWidth;
+                canvas.height = newHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, newWidth, newHeight);
+                showPreview('resizePreview', canvas, `Resized ${Math.floor(newWidth)}x${Math.floor(newHeight)}`);
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL();
+                link.download = `resized_${Date.now()}.png`;
+                link.textContent = '⬇️ Download Resized';
+                link.className = 'download-link';
+                const oldLink = document.querySelector('#resizePreview .download-link');
+                if(oldLink) oldLink.remove();
+                document.getElementById('resizePreview').appendChild(link);
+            } catch(e) { alert('Resize error'); }
+        });
+
+        const qualitySlider = document.getElementById('compressQuality');
+        const qualitySpan = document.getElementById('qualityVal');
+        if(qualitySlider) qualitySlider.addEventListener('input', () => { qualitySpan.innerText = qualitySlider.value; });
+    });
+</script>
+</body>
+</html>
